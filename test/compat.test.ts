@@ -132,6 +132,12 @@ describe('google-places-autocomplete-hook/compat', () => {
     expect(details.place_id).toBe('somewhere-else')
   })
 
+  it('wheelchair_accessible_entrance reads hasWheelchairAccessibleEntrance from accessibilityOptions', async () => {
+    const details = await getDetails({ placeId: 'pune', fields: ['place_id', 'wheelchair_accessible_entrance'] })
+    expect(fake.fetchFieldsCalls[0].fields).toEqual(['id', 'accessibilityOptions'])
+    expect(details.wheelchair_accessible_entrance).toBe(true)
+  })
+
   it('getGeocode uses the geocoding library; getLatLng and getZipCode handle plain values', async () => {
     const results = await getGeocode({ address: 'Pune' })
     expect(fake.requests).toEqual([{ geocode: { address: 'Pune' } }])

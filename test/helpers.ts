@@ -49,6 +49,8 @@ export class FakePlace {
       { longText: '411001', shortText: '411001', types: ['postal_code'] },
       { longText: 'Pune', shortText: 'Pune', types: ['locality', 'political'] },
     ]
+    // google.maps.places.AccessibilityOptions
+    if (fields.includes('accessibilityOptions')) this.accessibilityOptions = { hasWheelchairAccessibleEntrance: true }
     return { place: this }
   }
 }

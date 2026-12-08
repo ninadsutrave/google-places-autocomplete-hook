@@ -230,7 +230,8 @@ export const toPlaceResult = (place: Place, fields: readonly string[]): PlaceRes
         types: c.types,
       }))
     else if (field === 'wheelchair_accessible_entrance')
-      result.wheelchair_accessible_entrance = (value as { wheelchairAccessibleEntrance?: boolean } | null)?.wheelchairAccessibleEntrance
+      result.wheelchair_accessible_entrance =
+        (value as { hasWheelchairAccessibleEntrance?: boolean | null } | null)?.hasWheelchairAccessibleEntrance ?? undefined
     else result[field] = value
   }
   return result
