@@ -67,7 +67,7 @@ const loadScript = ({ apiKey, libraries = 'places', googleMapsScriptBaseUrl = GO
 const marker =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23999' d='M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z'/%3E%3C/svg%3E\")"
 const styles = `.pac-container{background:#fff;position:absolute;z-index:1000;border-top:1px solid #d9d9d9;border-radius:2px;box-shadow:0 2px 6px rgba(0,0,0,.3);box-sizing:border-box;font-family:Arial,sans-serif;overflow:hidden}
-.pac-logo:after{content:"Google Maps";display:block;padding:2px 6px;text-align:right;font-size:11px;color:#5e5e5e}
+.${prefix}-attribution:after{content:"Google Maps";display:block;padding:2px 6px;text-align:right;font-size:11px;color:#5e5e5e}
 .pac-item{cursor:default;padding:0 4px;line-height:30px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px solid #e6e6e6;font-size:11px;color:#515151}
 .pac-item:first-child{border-top:0}
 .pac-item:hover{background:#fafafa}
@@ -157,7 +157,8 @@ export class Autocomplete {
     this.options = { ...options }
     injectStyles()
     const container = (this.container = document.createElement('div'))
-    container.className = 'pac-container pac-logo'
+    // not .pac-logo: when the page also loads Google's own Places styles, they put Google's logo image there
+    container.className = `pac-container ${prefix}-attribution`
     container.id = this.id
     container.setAttribute('role', 'listbox')
     container.style.display = 'none'

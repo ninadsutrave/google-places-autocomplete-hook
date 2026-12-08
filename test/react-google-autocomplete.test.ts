@@ -92,6 +92,16 @@ describe('google-places-autocomplete-hook/react-google-autocomplete', () => {
     await unmount()
   })
 
+  it("shows the Google Maps attribution on its own class, clear of Google's .pac-logo styles", async () => {
+    const { input, unmount } = await mount()
+    await type(input, 'pu')
+    expect(list().className).toBe('pac-container google-places-autocomplete-hook-attribution')
+    const css = document.querySelector('style[data-google-places-autocomplete-hook]')!.textContent!
+    expect(css).toContain('.google-places-autocomplete-hook-attribution:after{content:"Google Maps"')
+    expect(css).not.toContain('pac-logo')
+    await unmount()
+  })
+
   it('calls onPlaceSelected with a legacy PlaceResult of the default fields', async () => {
     const { input, onPlaceSelected, unmount } = await mount()
     await type(input, 'pu')
