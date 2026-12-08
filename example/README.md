@@ -1,9 +1,10 @@
 # google-places-autocomplete-hook example
 
-Two pages built on google-places-autocomplete-hook:
+Three pages built on google-places-autocomplete-hook:
 
 - `index.html`: an accessible place search box with keyboard navigation, using `usePlaces`
 - `compat.html`: the same search written against use-places-autocomplete's API, imported from `google-places-autocomplete-hook/compat`
+- `react-google-autocomplete.html`: react-google-autocomplete's component and `usePlacesAutocompleteService`, imported from `google-places-autocomplete-hook/react-google-autocomplete`
 
 To run them:
 
@@ -16,4 +17,4 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 and http://localhost:5173/compat.html.
+Open http://localhost:5173, http://localhost:5173/compat.html and http://localhost:5173/react-google-autocomplete.html.

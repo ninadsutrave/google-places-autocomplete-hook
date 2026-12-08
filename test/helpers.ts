@@ -129,6 +129,31 @@ export const resetFake = () => {
     input === 'nothing' ? [] : [prediction('pune', 'Pune', 'Maharashtra, India'), prediction('puri', 'Puri', 'Odisha, India')]
 }
 
+/** Renders an element into the container with the React version under test */
+export async function render(element: React.ReactElement, container: Element = document.createElement('div')) {
+  let show: (element: React.ReactElement) => void
+  let unmount: () => void
+  if (major >= 18) {
+    // a variable path, so Vite doesn't try to resolve react-dom/client on React 17
+    const client = 'react-dom/client'
+    const { createRoot } = await import(/* @vite-ignore */ client)
+    const root = createRoot(container)
+    show = (next) => root.render(next)
+    unmount = () => root.unmount()
+  } else {
+    const ReactDOM = await import('react-dom')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    show = (next) => (ReactDOM as any).render(next, container)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    unmount = () => (ReactDOM as any).unmountComponentAtNode(container)
+  }
+  await act(() => show(element))
+  return {
+    rerender: (next: React.ReactElement) => act(() => show(next)),
+    unmount: () => act(unmount),
+  }
+}
+
 export async function renderHook<T>(hook: () => T, { strict = false } = {}) {
   const result = { current: undefined as unknown as T }
   function Probe() {
@@ -136,23 +161,6 @@ export async function renderHook<T>(hook: () => T, { strict = false } = {}) {
     return null
   }
   const element = strict ? React.createElement(React.StrictMode, null, React.createElement(Probe)) : React.createElement(Probe)
-  const container = document.createElement('div')
-  let unmount: () => void
-  if (major >= 18) {
-    // a variable path, so Vite doesn't try to resolve react-dom/client on React 17
-    const client = 'react-dom/client'
-    const { createRoot } = await import(/* @vite-ignore */ client)
-    const root = createRoot(container)
-    await act(() => root.render(element))
-    unmount = () => root.unmount()
-  } else {
-    const ReactDOM = await import('react-dom')
-    await act(() => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      ;(ReactDOM as any).render(element, container)
-    })
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    unmount = () => (ReactDOM as any).unmountComponentAtNode(container)
-  }
-  return { result, unmount: () => act(unmount) }
+  const { unmount } = await render(element)
+  return { result, unmount }
 }

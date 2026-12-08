@@ -1,7 +1,7 @@
 {
   "name": "google-places-autocomplete-hook",
   "version": "0.1.10",
-  "description": "React hook for Google Places Autocomplete on the Places API (New), with session tokens handled for you and a drop-in mode for use-places-autocomplete",
+  "description": "React hook for Google Places Autocomplete on the Places API (New), with session tokens handled for you and drop-in modes for use-places-autocomplete and react-google-autocomplete",
   "license": "MIT",
   "author": {
     "name": "Ninad Sutrave",
@@ -73,11 +73,22 @@
         "default": "./dist/compat.cjs"
       }
     },
+    "./react-google-autocomplete": {
+      "import": {
+        "types": "./dist/react-google-autocomplete.d.ts",
+        "default": "./dist/react-google-autocomplete.js"
+      },
+      "require": {
+        "types": "./dist/react-google-autocomplete.d.cts",
+        "default": "./dist/react-google-autocomplete.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
-    "compat"
+    "compat",
+    "react-google-autocomplete"
   ],
   "sideEffects": false,
   "engines": {

@@ -7,7 +7,7 @@
 
 A small React hook for Google Places Autocomplete on the **Places API (New)**. [Try it with your own key](https://ninadsutrave.github.io/google-places-autocomplete-hook/).
 
-Google moved the old Places API and `AutocompleteService` to legacy status on 1 March 2025. Since then the legacy API is hidden from new projects and left out of new API keys, and [Google says](https://developers.google.com/maps/documentation/javascript/legacy/places) that since October 2026 it can no longer be enabled for new Google Cloud projects. Popular hooks such as `use-places-autocomplete` still depend on it. This package uses the new `AutocompleteSuggestion` API instead. It keeps one session token per search, so typing and the final details request are billed as a session rather than request by request. It also includes a [drop-in mode](#migrating-from-use-places-autocomplete) for `use-places-autocomplete`.
+Google moved the old Places API and `AutocompleteService` to legacy status on 1 March 2025. Since then the legacy API is hidden from new projects and left out of new API keys, and [Google says](https://developers.google.com/maps/documentation/javascript/legacy/places) that since October 2026 it can no longer be enabled for new Google Cloud projects. Popular packages such as `use-places-autocomplete` and `react-google-autocomplete` still depend on it. This package uses the new `AutocompleteSuggestion` API instead. It keeps one session token per search, so typing and the final details request are billed as a session rather than request by request. It also includes drop-in modes for [`use-places-autocomplete`](#migrating-from-use-places-autocomplete) and [`react-google-autocomplete`](#migrating-from-react-google-autocomplete).
 
 If the browser console shows `LegacyApiNotActivatedMapError` ("You're calling a legacy API, which is not enabled for your project") or says `AutocompleteService` is not available to new customers, your code is calling the legacy Places API. This package calls the new one.
 
@@ -152,6 +152,34 @@ Differences:
 - **`status`** is one of `''`, `'OK'`, `'ZERO_RESULTS'` or `'UNKNOWN_ERROR'`; the type also allows the other legacy values so existing comparisons compile.
 - **Coming from 1.x**: `getLatLng` and `getZipCode` return plain values, not Promises, so `await` them or use the result directly; `.then()` on them throws. `getZipCode` returns `undefined` rather than `null` when there is no postal code. The `LatLon` type is still exported.
 - **`types`**: `address` becomes the street-level types; `geocode` and `establishment` have no equivalent in the new API, so no type filter is applied for them.
+
+## Migrating from react-google-autocomplete
+
+Change the import:
+
+```diff
+- import Autocomplete, { usePlacesWidget } from 'react-google-autocomplete'
++ import Autocomplete, { usePlacesWidget } from 'google-places-autocomplete-hook/react-google-autocomplete'
+```
+
+```diff
+- import usePlacesAutocompleteService from 'react-google-autocomplete/lib/usePlacesAutocompleteService'
++ import { usePlacesAutocompleteService } from 'google-places-autocomplete-hook/react-google-autocomplete'
+```
+
+The component takes the same props (`apiKey`, `onPlaceSelected`, `options`, `language`, `libraries`, `inputAutocompleteValue`, `googleMapsScriptBaseUrl`, `ref` and any input prop), and `usePlacesWidget` returns the same `{ ref, autocompleteRef }`. `onPlaceSelected(place, input, autocomplete)` gets a place in the legacy `PlaceResult` shape, with the fields you asked for: by default `address_components`, `geometry.location`, `place_id` and `formatted_address`, all in Google's cheapest tier.
+
+Google's legacy widget drew its own suggestion list, and the new API has no widget that attaches to your input. So this entry draws the list itself, in a `.pac-container` with the same class names (`pac-item`, `pac-item-query`, `pac-matched`, `pac-icon`, `pac-item-selected`). CSS you wrote for Google's list keeps working. The default styles are close to Google's, and your own rules override them.
+
+Differences:
+
+- **`options`** is converted as in `/compat`: `types` (default `['(cities)']`) becomes `includedPrimaryTypes`, `componentRestrictions.country` becomes `includedRegionCodes`, and `bounds` becomes `locationBias`, or `locationRestriction` with `strictBounds`. Check your `types` against the [supported types](https://developers.google.com/maps/documentation/places/web-service/place-types).
+- **`fields`** are mapped to the new names. `'ALL'` asks for every field this package can map and bills the details request at the top tier. Fields such as `photos`, `reviews` and `opening_hours` come back as Places API (New) objects, for example `photo.getURI()` instead of `photo.getUrl()`.
+- **The keyboard** works like Google's widget: arrow keys move through the list and show the suggestion in the input, and Escape goes back to what you typed. Enter on a highlighted suggestion picks it without submitting the form. Enter on text that isn't from the list reports a place with only `name`, as the legacy widget did.
+- **`autocompleteRef.current`** is this package's stand-in for `google.maps.places.Autocomplete`, with `getPlace`, `setOptions`, `setFields`, `setTypes`, `setBounds`, `setComponentRestrictions` and `addListener('place_changed', fn)`.
+- **`debounce`** is a new prop, 200 ms by default; the legacy widget sent a request on every keystroke.
+- **`usePlacesAutocompleteService`** is a named export. `placePredictions` have the legacy prediction shape. `placesService` provides only `getDetails`, which for a suggested place fetches through that suggestion and ends its session, with the same default fields as `/compat`. Requests always carry a session token, so `sessionToken` is ignored and `autocompleteSessionToken` is `undefined`. `getQueryPredictions` returns place suggestions, since the new API in the Maps JavaScript API has no separate query predictions.
+- **`apiKey`** loads the Maps JavaScript API with `loading=async`, unless the page already loads it. The key needs Maps JavaScript API and Places API (New).
 
 ## Example
 

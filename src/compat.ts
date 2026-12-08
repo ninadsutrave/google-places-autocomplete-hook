@@ -2,42 +2,23 @@
 // Switch by changing the import to "google-places-autocomplete-hook/compat".
 import { useEffect, useMemo, useState } from 'react'
 import {
-  AddressComponent as PlaceAddressComponent,
-  AutocompleteRequest,
-  LatLngLiteral,
-  Place,
-  PlacePrediction,
-  StringRange,
-  Suggestion as PlaceSuggestion,
-  loadLibrary,
-  loadPlaces,
-} from './places'
+  AddressComponent,
+  AutocompletePrediction,
+  LatLngLike,
+  PlaceResult,
+  RequestOptions,
+  basicFields,
+  toAutocompletePrediction,
+  toAutocompleteRequest,
+  toPlaceFields,
+  toPlaceResult,
+} from './legacy'
+import { LatLngLiteral, Place, PlacePrediction, Suggestion as PlaceSuggestion, loadLibrary, loadPlaces } from './places'
 import { usePlaces } from './usePlaces'
 
-type LatLngLike = LatLngLiteral | { lat(): number; lng(): number }
-
-/** use-places-autocomplete's requestOptions, converted to an AutocompleteRequest */
-export interface RequestOptions {
-  componentRestrictions?: { country: string | string[] }
-  types?: string[]
-  language?: string
-  region?: string
-  location?: LatLngLike
-  radius?: number
-  bounds?: unknown
-  locationBias?: unknown
-  locationRestriction?: unknown
-  origin?: unknown
-  offset?: number
-  /** Ignored: sessions are handled for you */
-  sessionToken?: unknown
-  /** Places API (New) names, passed on as they are */
-  includedPrimaryTypes?: string[]
-  includedRegionCodes?: string[]
-  inputOffset?: number
-  /** Ignored, as the legacy API ignored keys it didn't know */
-  [option: string]: unknown
-}
+export { toAutocompletePrediction, toAutocompleteRequest }
+export type { AddressComponent, AutocompletePrediction, PlaceResult }
+export type { MatchedSubstring, RequestOptions } from './legacy'
 
 export interface HookArgs {
   requestOptions?: RequestOptions
@@ -51,26 +32,6 @@ export interface HookArgs {
   cacheKey?: string
   /** Ignored: the hook uses window.google.maps */
   googleMaps?: unknown
-}
-
-export interface MatchedSubstring {
-  offset: number
-  length: number
-}
-
-/** Same shape as the legacy google.maps.places.AutocompletePrediction */
-export interface AutocompletePrediction {
-  description: string
-  place_id: string
-  types: string[]
-  matched_substrings: MatchedSubstring[]
-  structured_formatting: {
-    main_text: string
-    main_text_matched_substrings: MatchedSubstring[]
-    secondary_text: string
-  }
-  terms: { offset: number; value: string }[]
-  distance_meters?: number
 }
 
 /** The legacy PlacesServiceStatus values, or '' before the first request. This package only produces the first four. */
@@ -99,68 +60,6 @@ export interface HookReturn {
   clearCache: ClearCache
   init: Init
 }
-
-// the legacy "address" type is the street-level types; "geocode" and "establishment" have no equivalent, so no filter applies
-const addressTypes = ['street_address', 'premise', 'subpremise', 'route']
-
-const primaryTypes = (types: string[]) => {
-  if (types.some((t) => t === 'geocode' || t === 'establishment')) return undefined
-  return [...new Set(types.flatMap((t) => (t === 'address' ? addressTypes : [t])))].slice(0, 5)
-}
-
-// the legacy API ignored keys it didn't know; AutocompleteSuggestion throws on them, so only these are passed on
-const passedThrough = [
-  'language',
-  'region',
-  'locationBias',
-  'locationRestriction',
-  'origin',
-  'includedPrimaryTypes',
-  'includedRegionCodes',
-  'inputOffset',
-] as const
-
-export const toAutocompleteRequest = (options: RequestOptions = {}): AutocompleteRequest => {
-  const { componentRestrictions, types, location, radius, bounds, offset } = options
-  const request: AutocompleteRequest = {}
-  for (const key of passedThrough) if (options[key] !== undefined) (request as Record<string, unknown>)[key] = options[key]
-  if (componentRestrictions?.country) request.includedRegionCodes = ([] as string[]).concat(componentRestrictions.country)
-  if (types?.length) {
-    const primary = primaryTypes(types)
-    if (primary) request.includedPrimaryTypes = primary
-  }
-  if (!request.locationBias && location && radius != null) request.locationBias = { center: location, radius }
-  if (!request.locationBias && bounds) request.locationBias = bounds
-  if (offset != null) request.inputOffset = offset
-  return request
-}
-
-const toSubstrings = (ranges: StringRange[]): MatchedSubstring[] =>
-  ranges.map((r) => ({ offset: r.startOffset, length: r.endOffset - r.startOffset }))
-
-// the legacy API split the description on ", " into terms
-const toTerms = (description: string) => {
-  let offset = 0
-  return description.split(', ').map((value) => {
-    const term = { offset, value }
-    offset += value.length + 2
-    return term
-  })
-}
-
-export const toAutocompletePrediction = (s: PlaceSuggestion): AutocompletePrediction => ({
-  description: s.text,
-  place_id: s.placeId,
-  types: s.types,
-  matched_substrings: toSubstrings(s.matches),
-  structured_formatting: {
-    main_text: s.mainText,
-    main_text_matched_substrings: toSubstrings(s.mainTextMatches),
-    secondary_text: s.secondaryText,
-  },
-  terms: toTerms(s.text),
-  ...(s.distanceMeters != null ? { distance_meters: s.distanceMeters } : {}),
-})
 
 // Suggestions on screen, so getDetails(placeId) can fetch through the prediction (which carries its session token)
 // instead of starting a separate lookup. Each hook keeps the entries of its latest non-empty list, kept after the list
@@ -238,45 +137,6 @@ export default function usePlacesAutocomplete({
   }
 }
 
-// legacy PlaceResult field -> Places API (New) Place field
-const fieldNames: Record<string, string> = {
-  place_id: 'id',
-  name: 'displayName',
-  formatted_address: 'formattedAddress',
-  adr_address: 'adrFormatAddress',
-  geometry: 'location',
-  address_components: 'addressComponents',
-  types: 'types',
-  url: 'googleMapsURI',
-  website: 'websiteURI',
-  international_phone_number: 'internationalPhoneNumber',
-  formatted_phone_number: 'nationalPhoneNumber',
-  rating: 'rating',
-  user_ratings_total: 'userRatingCount',
-  utc_offset: 'utcOffsetMinutes',
-  utc_offset_minutes: 'utcOffsetMinutes',
-  business_status: 'businessStatus',
-  price_level: 'priceLevel',
-  opening_hours: 'regularOpeningHours',
-  secondary_opening_hours: 'regularSecondaryOpeningHours',
-  photo: 'photos',
-  photos: 'photos',
-  review: 'reviews',
-  reviews: 'reviews',
-  plus_code: 'plusCode',
-  icon: 'svgIconMaskURI',
-  icon_mask_base_uri: 'svgIconMaskURI',
-  icon_background_color: 'iconBackgroundColor',
-  editorial_summary: 'editorialSummary',
-  wheelchair_accessible_entrance: 'accessibilityOptions',
-}
-
-export interface AddressComponent {
-  long_name: string
-  short_name: string
-  types: string[]
-}
-
 export type LatLng = LatLngLiteral
 /** @deprecated The 1.x name; use `LatLng` */
 export type LatLon = LatLng
@@ -306,51 +166,8 @@ export interface GetDetailsArgs {
 }
 export type DetailsResult = Promise<PlaceResult>
 
-/** The legacy PlaceResult fields this package can fill in */
-export interface PlaceResult {
-  place_id?: string
-  name?: string
-  formatted_address?: string
-  geometry?: { location: LatLngLike; viewport?: unknown }
-  address_components?: AddressComponent[]
-  types?: string[]
-  url?: string
-  website?: string
-  international_phone_number?: string
-  formatted_phone_number?: string
-  rating?: number
-  user_ratings_total?: number
-  utc_offset_minutes?: number
-  business_status?: string
-  [field: string]: unknown
-}
-
-const toPlaceResult = (place: Place, fields: string[]): PlaceResult => {
-  const result: PlaceResult = {}
-  for (const field of fields) {
-    const name = fieldNames[field] ?? field
-    const value = place[name]
-    if (value === undefined) continue
-    if (field === 'geometry') result.geometry = { location: value as LatLngLike, ...(place.viewport ? { viewport: place.viewport } : {}) }
-    else if (field === 'address_components')
-      result.address_components = (value as PlaceAddressComponent[]).map((c) => ({
-        long_name: c.longText ?? '',
-        short_name: c.shortText ?? '',
-        types: c.types,
-      }))
-    else if (field === 'wheelchair_accessible_entrance')
-      result.wheelchair_accessible_entrance = (value as { wheelchairAccessibleEntrance?: boolean } | null)?.wheelchairAccessibleEntrance
-    else result[field] = value
-  }
-  return result
-}
-
-// legacy getDetails returned every field (and billed for all of them); default to fields in the cheapest tier
-const basicFields = ['place_id', 'formatted_address', 'geometry', 'address_components']
-
 export const getDetails = async ({ placeId, fields = basicFields, language }: GetDetailsArgs): DetailsResult => {
-  const newFields = [...new Set(fields.map((f) => fieldNames[f] ?? f))]
-  if (newFields.includes('location') && !newFields.includes('viewport')) newFields.push('viewport')
+  const newFields = toPlaceFields(fields)
   // a place the hook suggested is fetched through its prediction, which ends the session it came from;
   // its language is the one the hook requested with
   const shown = takeShown(placeId)
@@ -376,7 +193,7 @@ export const getGeocode = async (request: GeoArgs): GeoReturn => {
 
 const value = (v: number | (() => number)) => (typeof v === 'function' ? v() : v)
 
-export const getLatLng = (result: { geometry?: { location: LatLngLike } }): LatLngLiteral => {
+export const getLatLng = (result: { geometry?: { location?: LatLngLike } }): LatLngLiteral => {
   const location = result.geometry?.location as { lat: number | (() => number); lng: number | (() => number) } | undefined
   if (!location) throw new Error('google-places-autocomplete-hook: the result has no geometry; request the "geometry" field')
   return { lat: value(location.lat), lng: value(location.lng) }

@@ -3,5 +3,5 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
-  build: { rollupOptions: { input: ['index.html', 'compat.html'] } },
+  build: { rollupOptions: { input: ['index.html', 'compat.html', 'react-google-autocomplete.html'] } },
 })
