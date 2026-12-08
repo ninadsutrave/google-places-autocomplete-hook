@@ -1,5 +1,11 @@
 # google-places-autocomplete-hook
 
+## 0.2.2
+
+### Patch Changes
+
+- 0d32623: `/react-google-autocomplete`: the "Google Maps" line under the suggestion list now uses its own class instead of `.pac-logo`. On pages that also load Google's own Places styles, those put Google's logo image on `.pac-logo` and the two overlapped.
+
 ## 0.2.1
 
 ### Patch Changes
