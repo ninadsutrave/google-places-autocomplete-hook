@@ -1,6 +1,6 @@
 {
   "name": "google-places-autocomplete-hook",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "description": "React hook for Google Places Autocomplete on the Places API (New), with session tokens handled for you and drop-in modes for use-places-autocomplete and react-google-autocomplete",
   "license": "MIT",
   "author": {
