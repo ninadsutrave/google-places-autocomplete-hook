@@ -1,5 +1,11 @@
 # google-places-autocomplete-hook
 
+## 0.2.1
+
+### Patch Changes
+
+- 3050c17: `wheelchair_accessible_entrance` now has a value: it reads `hasWheelchairAccessibleEntrance` from the place's `accessibilityOptions` (it read a property that doesn't exist, so it was always empty). Affects `/compat` and `/react-google-autocomplete`.
+
 ## 0.2.0
 
 ### Minor Changes
