@@ -10,6 +10,7 @@ permissions:
   contents: write
   pull-requests: write
   id-token: write # npm trusted publishing and provenance
+  packages: write # the GitHub Packages copy
 
 jobs:
   release:
@@ -31,3 +32,27 @@ jobs:
           publish: npm run release
           title: Version Packages
           commit: Version Packages
+
+      # The same version on GitHub Packages, as @ninadsutrave/<name> (it only takes scoped names).
+      # Skipped when GitHub already has this version, and never fails the release.
+      - name: Set up GitHub Packages
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: '@ninadsutrave'
+      - name: Publish to GitHub Packages
+        continue-on-error: true
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          name="@ninadsutrave/$(node -p "require('./package.json').name")"
+          version="$(node -p "require('./package.json').version")"
+          if npm view "$name@$version" version --registry https://npm.pkg.github.com >/dev/null 2>&1; then
+            echo "$name@$version is already on GitHub Packages"
+            exit 0
+          fi
+          npm run build
+          npm pkg set name="$name"
+          npm pkg delete publishConfig
+          npm publish --registry https://npm.pkg.github.com --ignore-scripts
